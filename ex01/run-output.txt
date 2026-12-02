@@ -1,0 +1,65 @@
+root@rikkei-lab:/root/session04/DevOps_Rikkei_Session04_Ex01/ex01# ./run-demo.sh
+===== 1. File goc: SPRING_DATASOURCE_URL tro vao localhost =====
+$ docker compose -p storex -f docker-compose.broken.yml up -d --build --quiet-pull
+ storex-backend:latest  Built
+ Network storex_default  Creating
+ Network storex_default  Created
+ Container storex-postgres-1  Creating
+ Container storex-backend-1  Creating
+ Container storex-backend-1  Created
+ Container storex-postgres-1  Created
+ Container storex-backend-1  Starting
+ Container storex-postgres-1  Starting
+ Container storex-postgres-1  Started
+ Container storex-backend-1  Started
+$ docker compose -p storex logs backend
+backend-1  | 2026-12-02T16:23:36.314Z ERROR 1 --- [backend] [       db-check] app.BackendApplication                   : Cannot connect to database jdbc:postgresql://localhost:5432/storex (attempt 1/10): Connection refused (connect failed)
+backend-1  | 2026-12-02T16:23:40.317Z ERROR 1 --- [backend] [       db-check] app.BackendApplication                   : Cannot connect to database jdbc:postgresql://localhost:5432/storex (attempt 2/10): Connection refused (connect failed)
+backend-1  | 2026-12-02T16:23:44.319Z ERROR 1 --- [backend] [       db-check] app.BackendApplication                   : Cannot connect to database jdbc:postgresql://localhost:5432/storex (attempt 3/10): Connection refused (connect failed)
+$ docker compose -p storex exec backend getent hosts localhost postgres
+::1             localhost ip6-localhost ip6-loopback
+172.19.0.2      postgres
+$ docker compose -p storex -f docker-compose.broken.yml down
+ Container storex-postgres-1  Stopping
+ Container storex-backend-1  Stopping
+ Container storex-backend-1  Stopped
+ Container storex-backend-1  Removing
+ Container storex-postgres-1  Stopped
+ Container storex-postgres-1  Removing
+ Container storex-backend-1  Removed
+ Container storex-postgres-1  Removed
+ Network storex_default  Removing
+ Network storex_default  Removed
+
+===== 2. File da sua: SPRING_DATASOURCE_URL tro vao service postgres =====
+$ docker compose -p storex up -d
+ Network storex_default  Creating
+ Network storex_default  Created
+ Container storex-postgres-1  Creating
+ Container storex-postgres-1  Created
+ Container storex-backend-1  Creating
+ Container storex-backend-1  Created
+ Container storex-postgres-1  Starting
+ Container storex-postgres-1  Started
+ Container storex-postgres-1  Waiting
+ Container storex-postgres-1  Healthy
+ Container storex-backend-1  Starting
+ Container storex-backend-1  Started
+$ docker compose -p storex logs backend
+backend-1  | 2026-12-02T16:23:57.391Z  INFO 1 --- [backend] [       db-check] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+backend-1  | 2026-12-02T16:23:57.471Z  INFO 1 --- [backend] [       db-check] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@187b252b
+backend-1  | 2026-12-02T16:23:57.475Z  INFO 1 --- [backend] [       db-check] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+backend-1  | 2026-12-02T16:23:57.489Z  INFO 1 --- [backend] [       db-check] app.BackendApplication                   : Connected to database jdbc:postgresql://postgres:5432/storex -> PostgreSQL 13.23 (Debian 13.23-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+$ curl -s localhost:8080/actuator/health
+{"status":"UP","components":{"db":{"status":"UP","details":{"database":"PostgreSQL","validationQuery":"isValid()"}},"diskSpace":{"status":"UP","details":{"total":106097016832,"free":39452340224,"threshold":10485760,"path":"/app/.","exists":true}},"ping":{"status":"UP"},"ssl":{"status":"UP","details":{"validChains":[],"invalidChains":[]}}}}
+$ docker compose -p storex down
+ Container storex-backend-1  Stopping
+ Container storex-backend-1  Stopped
+ Container storex-backend-1  Removing
+ Container storex-backend-1  Removed
+ Container storex-postgres-1  Stopping
+ Container storex-postgres-1  Stopped
+ Container storex-postgres-1  Removing
+ Container storex-postgres-1  Removed
+ Network storex_default  Removing
+ Network storex_default  Removed

@@ -1,0 +1,20 @@
+# Original (broken) file, kept only to reproduce the "Connection refused" error
+services:
+  backend:
+    build: ./backend            # storex-backend is not on Docker Hub, build it from source
+    image: storex-backend:latest
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/storex
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=secret
+
+  postgres:
+    image: postgres:13
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=storex
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secret

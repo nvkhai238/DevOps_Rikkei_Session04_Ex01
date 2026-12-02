@@ -1,0 +1,28 @@
+services:
+  backend:
+    build: ./backend            # storex-backend is not on Docker Hub, build it from source
+    image: storex-backend:latest
+    ports:
+      - "8080:8080"
+    environment:
+      # Fixed: use the Compose service name "postgres" (resolved by Docker DNS), not localhost
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/storex
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=secret
+    depends_on:
+      postgres:
+        condition: service_healthy   # start backend only after PostgreSQL accepts connections
+
+  postgres:
+    image: postgres:13
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=storex
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secret
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d storex"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
